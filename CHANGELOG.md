@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 — 2026-12-11
+
+### Changed
+
+- When Gemini closes or refuses a dictation and says why, for example that the model is under high demand, the
+  card now shows Gemini's own words instead of a generic sentence, and no longer insists on a settings change
+  for a reason that may pass on its own.
+
 ## 0.5.1 — 2026-12-11
 
 ### Changed
