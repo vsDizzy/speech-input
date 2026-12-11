@@ -50,6 +50,33 @@ inside Russian come out in Latin too ("build fails on CI", "pull request на re
 Live with a microphone: recognizes well, but holds on to one language within a take more than
 `parakeet-offline`, which switches between Russian and English freely.
 
+### GigaAM Multilingual-v2 RNN-T (`gigaam`), q8_0, 0.9 GB
+
+Natively streaming since audio.cpp 0.9.8: a Zapformer encoder trained on chunks, each decoded as soon as
+its audio has arrived (`-GigaamContextMs`, 160/320/640 ms). 1.8 GB of VRAM together with the desktop; keeps
+up with real time at every chunk size. Russian exact on the TTS set (ё and punctuation included); English
+with one slip ("send a quarterly report" for "the"). The `e2e` head writes numbers as digits and abbreviates
+units: "4 ГБ", and "сто миллисекунд" came out as "100 млд" / "100 м".
+
+How late a word comes (arrival minus the word's end from `/live/details` timestamps; GigaAM holds a word
+back until the next starts, so text deltas come a little sooner):
+
+| Chunk | Text every | Word lag, median / max | Notes |
+|---|---|---|---|
+| 160 ms | 0.2 s | 0.26 s / 1.8 s | same text as 320 |
+| 320 ms (serve default) | 0.3 s | 0.38 s / 1.8 s | |
+| 640 ms (upstream default) | 0.6–0.7 s | 0.57 s / 1.8 s | |
+
+Language prior (`-GigaamLanguage`, the `language` request option): with `auto` or `ru` English terms
+inside Russian are transliterated ("Буилдфилсон сиай", "пол реквест на ревю", "слэк"); with `ru-en`
+(serve default) they come out in Latin ("on CI", "Request", "slack"), and pure Russian and pure English are
+unchanged. On that mixed phrase Nemotron and Parakeet transliterate as well; the TTS voice reads English
+with Russian phonetics, so the test is harder than live speech.
+
+No tail delay: without any silence after speech the final is complete ~0.1 s after the body ends, so the
+plugin's 0.8 s tail silence (needed by Voxtral) is GigaAM's whole final latency. Not yet tried live with a
+microphone.
+
 ## Kept offline
 
 For whole recordings sent once to `/v1/audio/transcriptions`, the OpenAI-style endpoint: no live text.
@@ -97,9 +124,17 @@ would have to strip: `\n Speaker 0:` before chunks, `[Silence]`, noise markers.
 
 Russian-capable ASR models in the runtime's `model_specs/`:
 
-- GigaAM (`gigaam_asr`): Russian-first, offline only; a candidate for the offline endpoint.
+- GigaAM-v4 RNN-T (`gigaam_asr`, since 0.9.8): Russian and English, same streaming as Multilingual-v2; not in
+  `audio-cpp/audio.cpp-gguf`, only community GGUFs (`amx-community/GigaAM-v4-GGUF`) or a local conversion.
+- GigaAM v3 (`gigaam_asr`): Russian-first, offline only; a candidate for the offline endpoint.
+- Fluid Speech Pro (`fluid_speech`, since 0.9.7): a Parakeet TDT v3 fine-tune, same 25 languages and
+  runtime; compare with `parakeet` / `parakeet-offline`.
 - SenseVoice Small (`sense_asr`): very fast; streams fixed windows like Qwen3-ASR, so likely the same
   edge problem.
+
+New in 0.9.4–0.9.8 without Russian, not worth trying: Cohere Transcribe 2 (`cohere_asr2`), Granite Speech
+5 (`granite_speech5`), LFM3-Audio (`lfm3_audio`), Kroko, Phonon-2, Underdog Bark 3, NeMo Conformer-CTC
+(English), Haas (Japanese), Edda (Danish); Nemotron Transcribe 30B-A4B does not fit 4 GB.
 
 ## audio.cpp facts learned along the way
 

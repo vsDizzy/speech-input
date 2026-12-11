@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.1 — 2026-12-11
+
+### Changed
+
+- A fresh install now starts with the Gemini provider selected.
+- With Gemini, releasing the hotkey now tells the server the take is over, so the text can be typed as soon
+  as the server confirms it has answered, instead of after a pause to make sure nothing more comes.
+
+### Fixed
+
+- A Gemini model picked from the list now keeps its name after it is chosen instead of showing its id
+  marked "(unavailable)". There is no built-in model any more: until you pick one, dictation says no model
+  is selected and links to Settings.
+
 ## 0.5.0 — 2026-10-30
 
 ### Removed

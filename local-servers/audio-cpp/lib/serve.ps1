@@ -3,7 +3,8 @@
 .SYNOPSIS
     Runs the audio.cpp server with every model downloaded into ./models. Streaming, for the live endpoint:
     Voxtral Realtime as "voxtral-realtime" (the app provider's default), Nemotron 3.5 ASR as "nemotron-asr",
-    Confucius4-R2T2 as "confucius-r2t2" and Parakeet TDT v3 as "parakeet". Offline, for whole recordings:
+    Confucius4-R2T2 as "confucius-r2t2", Parakeet TDT v3 as "parakeet" and GigaAM Multilingual-v2 as
+    "gigaam". Offline, for whole recordings:
     Qwen3-ASR as "qwen3-asr" and Parakeet as "parakeet-offline". The client picks one by id. Called by
     serve-vulkan.ps1 / serve-cuda.ps1, which pass their other arguments here.
 #>
@@ -24,6 +25,9 @@ param(
 
     [ValidateSet('q8_0', 'f16')]
     [string]$ParakeetModel,
+
+    [ValidateSet('q8_0', 'f16')]
+    [string]$GigaamModel,
 
     [string]$BindAddress = '127.0.0.1',
 
@@ -48,7 +52,21 @@ param(
     # Parakeet streaming only. It re-encodes a window of past context + step + lookahead every step, so text
     # comes every step, step + lookahead after it was spoken.
     [double]$ParakeetStepSec = 1,
-    [double]$ParakeetLookaheadSec = 1
+    [double]$ParakeetLookaheadSec = 1,
+
+    # GigaAM only. Audio per encoder chunk, decoded as soon as it has arrived: text lags speech by at most
+    # one chunk plus compute; a shorter chunk is slightly less accurate (upstream's default is 640).
+    [ValidateSet(160, 320, 640)]
+    [int]$GigaamContextMs = 320,
+
+    # GigaAM only. Language prior: auto, one code, or an equal-weight mix. With ru-en English terms inside
+    # Russian come out in Latin script; with auto or ru they are transliterated.
+    [string]$GigaamLanguage = 'ru-en',
+
+    # GigaAM only. After this much silence (Silero VAD) the rest of the chunk is decoded at once instead of
+    # waiting for the chunk to fill; 0 disables.
+    [ValidateRange(0, 10000)]
+    [int]$GigaamEndpointMs = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -80,6 +98,19 @@ $families = @(
         File     = 'confucius4-r2t2-{0}.gguf'
         Download = './download-model-confucius.ps1'
         Options  = @{ 'confucius4_r2t2.chunk_size_ms' = $ConfuciusChunkMs }
+    }
+    @{
+        Id       = 'gigaam'
+        Family   = 'gigaam_asr'
+        Models   = @('q8_0', 'f16')
+        Pick     = $GigaamModel
+        File     = 'gigaam-multilingual-v2-rnnt-{0}.gguf'
+        Download = './download-model-gigaam.ps1 -Model {0}'
+        Options  = @{
+            'gigaam_asr.future_context_ms' = $GigaamContextMs
+            'gigaam_asr.vad_model_path'    = (Join-Path $root 'models/silero_vad')
+        }
+        Request  = @{ language = $GigaamLanguage; endpoint_silence_ms = $GigaamEndpointMs }
     }
     @{
         Id       = 'qwen3-asr'

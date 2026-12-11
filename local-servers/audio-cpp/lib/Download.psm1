@@ -1,14 +1,14 @@
-$Version = '0.9.3'
+$Version = '0.9.8'
 
 # Release archives per backend, with the release's asset digests; all are flat and unpack into one folder.
 # The CUDA cudart archive carries the CUDA runtime DLLs.
 $Runtimes = @{
     'vulkan' = [ordered]@{
-        "audio-v$Version-bin-windows-x64-vulkan.zip"      = 'd1741e16154f99ef96382a36d5e89ccf12fd4fda6ec7dcdcdbd122d82f525c11'
+        "audio-v$Version-bin-windows-x64-vulkan.zip"      = 'e070fedd88dd7c109d2782aa0e74f8f4b186034cf9528c1aed712f0a833a5624'
     }
     'cuda'   = [ordered]@{
-        "audio-v$Version-bin-windows-x64-cuda13.3.zip"    = '0bd3988be10c31ec078c40df2bd0d4266e660804f6d5083aeb05d1309d091e43'
-        "audio-v$Version-cudart-windows-x64-cuda13.3.zip" = '839eb20f684a8aab64895b1e466b32ce9b29dfc19dc1ce15b2ef35218512ac0a'
+        "audio-v$Version-bin-windows-x64-cuda13.3.zip"    = '2cc9080481dc3387dfec1ab61993b80b7ba322e90e4818969512fb7b7dbd7003'
+        "audio-v$Version-cudart-windows-x64-cuda13.3.zip" = 'fafd520e0c8b8183fe7fe7788cda21f4ae0afe011f0f939b2a846f8dd190c09d'
     }
 }
 
