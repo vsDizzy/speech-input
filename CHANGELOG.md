@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.3 — 2026-12-30
+
+### Fixed
+
+- Exiting right after a dictation no longer loses what was on the clipboard before.
+- Dictating with the desktop in front is recognized on more Windows configurations, and the text stays on the card.
+- An unexpected message from Gemini no longer cuts a dictation short.
+- Locking the screen while holding the hotkey now ends the recording, and a key left "stuck" by it no longer starts a dictation by itself.
+- A media player that does not respond no longer keeps the microphone from opening.
+- When the microphone drops out in the middle of a dictation, the card now says that only the first part was inserted.
+- Clicking the mouse while recording a hotkey no longer saves the click as the hotkey.
+- Exiting while dictating no longer leaves the music paused.
+- Holding the hotkey for the next dictation while the previous one is being inserted now always starts it.
+- Dictated text is now inserted even while Shift, Alt or another modifier is still held down.
+- Dictating while the clipboard holds an unusual picture format no longer risks crashing the app.
+- An API key can be replaced on computers where the Windows Credential Locker is not available.
+- A chosen microphone that was unplugged is used again as soon as it is plugged back in.
+- Settings are no longer lost when the computer loses power or the app is stopped while saving them. If the file is damaged anyway, a copy stays next to it as `settings.json.damaged`.
+- The tray icon comes back after Windows Explorer restarts.
+- An update that was withdrawn after it had been downloaded is no longer installed.
+
+### Security
+
+- Dictated text no longer stays in the Windows clipboard history (Win+V) and is not synced to other devices.
+
 ## 0.5.2 — 2026-12-11
 
 ### Changed

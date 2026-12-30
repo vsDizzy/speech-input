@@ -3,10 +3,9 @@
 .SYNOPSIS
     Runs the audio.cpp server with every model downloaded into ./models. Streaming, for the live endpoint:
     Voxtral Realtime as "voxtral-realtime" (the app provider's default), Nemotron 3.5 ASR as "nemotron-asr",
-    Confucius4-R2T2 as "confucius-r2t2", Parakeet TDT v3 as "parakeet" and GigaAM Multilingual-v2 as
-    "gigaam". Offline, for whole recordings:
-    Qwen3-ASR as "qwen3-asr" and Parakeet as "parakeet-offline". The client picks one by id. Called by
-    serve-vulkan.ps1 / serve-cuda.ps1, which pass their other arguments here.
+    Confucius4-R2T2 as "confucius-r2t2", Parakeet TDT v3 as "parakeet" and GigaAM-v4 as "gigaam".
+    Offline, for whole recordings: Qwen3-ASR as "qwen3-asr" and Parakeet as "parakeet-offline". The client
+    picks one by id. Called by serve-vulkan.ps1 / serve-cuda.ps1, which pass their other arguments here.
 #>
 param(
     [Parameter(Mandatory)]
@@ -59,10 +58,6 @@ param(
     [ValidateSet(160, 320, 640)]
     [int]$GigaamContextMs = 320,
 
-    # GigaAM only. Language prior: auto, one code, or an equal-weight mix. With ru-en English terms inside
-    # Russian come out in Latin script; with auto or ru they are transliterated.
-    [string]$GigaamLanguage = 'ru-en',
-
     # GigaAM only. After this much silence (Silero VAD) the rest of the chunk is decoded at once instead of
     # waiting for the chunk to fill; 0 disables.
     [ValidateRange(0, 10000)]
@@ -72,6 +67,14 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot
+$runtimeDir = Join-Path $root 'runtime'
+$configPath = Join-Path $runtimeDir 'server.json'
+
+# The config holds paths relative to its folder, so the folder can move. The server resolves model paths
+# against the config's folder; option paths (the VAD) are not checked at startup, so it also runs from there.
+function Get-ConfigPath([string]$path) { [IO.Path]::GetRelativePath($runtimeDir, $path).Replace('\', '/') }
+$vadPath = Get-ConfigPath (Join-Path $root 'models/silero_vad')
+
 $families = @(
     @{
         Id       = 'voxtral-realtime'
@@ -104,13 +107,13 @@ $families = @(
         Family   = 'gigaam_asr'
         Models   = @('q8_0', 'f16')
         Pick     = $GigaamModel
-        File     = 'gigaam-multilingual-v2-rnnt-{0}.gguf'
+        File     = 'gigaam-v4-rnnt-{0}.gguf'
         Download = './download-model-gigaam.ps1 -Model {0}'
         Options  = @{
             'gigaam_asr.future_context_ms' = $GigaamContextMs
-            'gigaam_asr.vad_model_path'    = (Join-Path $root 'models/silero_vad')
+            'gigaam_asr.vad_model_path'    = $vadPath
         }
-        Request  = @{ language = $GigaamLanguage; endpoint_silence_ms = $GigaamEndpointMs }
+        Request  = @{ endpoint_silence_ms = $GigaamEndpointMs }
     }
     @{
         Id       = 'qwen3-asr'
@@ -120,7 +123,7 @@ $families = @(
         Pick     = $QwenModel
         File     = 'qwen3-asr-1.7b-{0}.gguf'
         Download = './download-model-qwen3-offline.ps1 -Model {0}'
-        Options  = @{ 'qwen3_asr.vad_model_path' = (Join-Path $root 'models/silero_vad') }
+        Options  = @{ 'qwen3_asr.vad_model_path' = $vadPath }
         # Clients of the OpenAI-style endpoint send no audio.cpp options; per-model defaults set them.
         Request  = @{ audio_chunk_mode = $QwenChunkMode }
     }
@@ -171,7 +174,7 @@ $models = foreach ($spec in $families) {
     [ordered]@{
         id                      = $spec.Id
         family                  = $spec.Family
-        path                    = (Resolve-Path $path).Path
+        path                    = Get-ConfigPath $path
         task                    = 'asr'
         mode                    = $spec.Mode ?? 'streaming'
         session_options         = $spec.Options
@@ -194,8 +197,9 @@ $config = [ordered]@{
     ui                = $false
     models            = @($models)
 }
-$configPath = Join-Path $root 'runtime/server.json'
 $config | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM $configPath
 
-& $exe --config $configPath
+Push-Location $runtimeDir
+try { & $exe --config $configPath }
+finally { Pop-Location }
 exit $LASTEXITCODE
